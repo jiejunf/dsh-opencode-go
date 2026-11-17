@@ -1,0 +1,17 @@
+- insert:
+    - id: opencode-go
+      name: '@local/dsh-opencode-go'
+      config:
+        targetRef: OPENCODE_GO_API_KEY
+        refs:
+          - OPENCODE_GO_KEY_A
+          - OPENCODE_GO_KEY_B
+          - OPENCODE_GO_KEY_C
+        labels:
+          - Key A
+          - Key B
+          - Key C
+        active: 1
+        autoRotate: true
+        quotaPolling: true
+        intervalMs: 60000

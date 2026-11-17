@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64" role="img" aria-label="Channel key and quota">
+  <g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="3.9" cy="11.4" r="1.9" />
+    <path d="M5.3 10 9.1 6.2" />
+    <path d="M7.9 7.4 9.3 8.8" />
+    <circle cx="11.6" cy="4.6" r="2.6" opacity="0.45" />
+    <path d="M11.6 2a2.6 2.6 0 0 1 2.2 3.9" />
+  </g>
+</svg>
