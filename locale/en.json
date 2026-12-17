@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "OpenCode Go channel",
-    "description": "Switch the opencode-go channel API key from Settings (with quota failover) and watch each key's remaining quota in the sidebar foot."
+    "description": "Switch the opencode-go channel API key from Settings (with quota failover) and watch the active key's quota ring in the sidebar foot.",
+    "detail": "docs/DETAIL.md"
   }
 }

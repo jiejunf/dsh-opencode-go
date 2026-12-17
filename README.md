@@ -1,14 +1,8 @@
-# OpenCode Go 渠道（`@local/dsh-opencode-go`）
+# OpenCode Go 渠道（`dsh-opencode-go`）
 
-> **本仓库是 `jiejunf/dsh-opencode-go` fork**。相对上游
-> `ModerRAS/dsh-opencode-go@e7c0091` 有两处改动：
->
-> 1. **自动切换按 provider 过滤**：新增 `provider` 配置（默认 `opencode-go`），
->    `agent/request-error` 只处理该 provider 的 quota 错误；其他 provider 报 quota
->    不会误切 OpenCode Go 的 key。
-> 2. **远程域名额度面板**：`sameOrigin()` 改为接受 Origin/Referer 与 Host 同 authority
->    的非回环请求（或 `Sec-Fetch-Site: same-origin`），使通过反向代理域名访问时
->    `/api/opencode-go/snapshot` 可用；跨站请求仍拒绝，路由仍在 DSH 鉴权之后。
+> **本仓库是 `jiejunf/dsh-opencode-go` fork**，基于上游
+> `ModerRAS/dsh-opencode-go@e7c0091`。相对上游的改动见
+> [CHANGELOG.md](CHANGELOG.md)；许可证保持 GPL-3.0-only。
 >
 > 从本 fork 安装：
 >
@@ -17,13 +11,12 @@
 > ```
 >
 > 与上游同步：`git remote add upstream https://github.com/ModerRAS/dsh-opencode-go.git`，
-> 然后 `git fetch upstream && git merge upstream/main`。许可证保持 GPL-3.0-only；
-> 修改说明也见提交记录。
+> 然后 `git fetch upstream && git merge upstream/main`。
 
 一条渠道（`opencode-go`）、一个模型、多把 key，一件装齐：
 
 - **设置 → OpenCode Go 渠道**：每个槽位存一把 key，点一下切换；额度耗尽还能自动换并重发。
-- **侧栏底部**：显示当前生效那把 key 还剩多少额度，点开看 5 小时 / 每周 / 每月三个窗口。
+- **侧栏底部**：紧凑时只显示当前生效那把 key 的进度环；完整时显示上游完整行。悬停看槽位与剩余，点开看 5 小时 / 每周 / 每月三个窗口。设置页的“侧栏额度显示”保存在浏览器 `localStorage`（自动 / 紧凑 / 完整）：自动检测到同槽位还有其他 `sidebar.footer.action` 条目（其他插件注册的控件）时变紧凑，只有本插件时显示上游完整行；紧凑 / 完整可手动强制。
 
 切换的是渠道的凭证引用（默认 `OPENCODE_GO_API_KEY`）：模型选择器里仍是同一个 `deepseek-v4.1-flash`，
 会话、历史、思考档位都不变；下一个模型请求开始使用新 key。
@@ -39,7 +32,7 @@
 dsh plugin --profile <profile> add github:jiejunf/dsh-opencode-go
 ```
 
-装好后打开 **设置 → OpenCode Go 渠道** 逐个槽位存 key；侧栏底部随即出现额度那一行。Host 半装完即时生效，Client 半（界面）刷新一次页面即可。
+装好后打开 **设置 → OpenCode Go 渠道** 逐个槽位存 key；侧栏底部随即出现额度进度环。Host 半装完即时生效，Client 半（界面）刷新一次页面即可。
 
 要求：DeepSeek Harness 0.2.x 或 0.3.x（上游声明 0.2.x；本 fork 在 0.3.0-rc.1 上试用。用到 `settings.section`、`sidebar.footer.action`、`shell.overlay` 三个座位，以及 `ctx.credentials` 与 `ctx.webServer`）。没有 HTTP 载体的 profile 仍能切 key，只是没有额度面板。
 
@@ -48,10 +41,10 @@ dsh plugin --profile <profile> add github:jiejunf/dsh-opencode-go
 | 座位 | 位置 | 作用 |
 | --- | --- | --- |
 | `settings.section` | 设置 → OpenCode Go 渠道 | 槽位列表、每槽位 key 输入框、切换按钮、＋添加槽位 |
-| `sidebar.footer.action` | 侧栏脚部，Settings 上方 | 圆环 + 当前生效 key + 最紧窗口的剩余，例如 `◔ Go 额度 ●●● B 5h 剩 68%` |
-| `shell.overlay` | 点开上面那行 | 卡片：每个 key 的每个窗口、剩余、重置倒计时、已限流标记 |
+| `sidebar.footer.action` | 侧栏脚部，Settings 上方 | 紧凑时只显示当前生效 key 的进度环；自动检测到其他 footer action 时紧凑，独占时显示完整行；悬停看槽位与剩余，点开看窗口详情 |
+| `shell.overlay` | 点开上面那环 | 卡片：每个 key 的每个窗口、剩余、重置倒计时、已限流标记 |
 
-**`refs` 只有一份**：设置页里加一个槽位，侧栏和卡片立刻多一个 key，不用改两处配置。
+**`refs` 只有一份**：设置页里加一个槽位，设置页和卡片立刻多一个 key，不用改两处配置。
 
 ## 用法
 
@@ -65,7 +58,9 @@ dsh plugin --profile <profile> add github:jiejunf/dsh-opencode-go
    把渠道引用切到下一个已配置槽位 →
    返回 `{ kind: 'retry' }`，agent loop 用同一份请求（同模型、同历史）重新发一次。
    每个槽位每轮只试一次，全试过就停手，不会死循环；页面底部会显示「上次自动切换」的原因。
-   想关掉设 `autoRotate: false`。
+想关掉设 `autoRotate: false`。
+
+“侧栏额度显示”是浏览器本地偏好（`localStorage`），不写入 profile；设置页可切自动 / 紧凑 / 完整。
 
 ## 额度从哪来
 

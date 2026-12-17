@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "OpenCode Go 渠道",
-    "description": "在设置里切换 opencode-go 渠道的 API key（额度耗尽可自动换），并在侧边栏底部显示每把 key 的剩余额度。"
+    "description": "在设置里切换 opencode-go 渠道的 API key（额度耗尽可自动换），并在侧边栏底部显示当前 key 的额度进度环。",
+    "detail": "docs/DETAIL.md"
   }
 }

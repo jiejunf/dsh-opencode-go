@@ -1,6 +1,6 @@
 - insert:
-    - id: opencode-go
-      name: '@local/dsh-opencode-go'
+    - id: opencode-go-keys
+      name: 'dsh-opencode-go'
       config:
         targetRef: OPENCODE_GO_API_KEY
         provider: opencode-go

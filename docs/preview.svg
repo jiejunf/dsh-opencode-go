@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-label="OpenCode Go 渠道：设置页多槽位切换、侧栏进度环与 5 小时/每周/每月额度卡片">
+  <title>OpenCode Go 渠道</title>
+  <style>
+    :root {
+      --bg: #f5f6fc;
+      --panel: #ffffff;
+      --stroke: #e6e9f0;
+      --ink: #1f2a44;
+      --body: #38425a;
+      --muted: #7a859e;
+      --accent: #4d6bfe;
+      --accent-fg: #ffffff;
+      --accent-soft: #e8edff;
+      --soft: #f4f6fb;
+      --ok: #3f7d13;
+      --ok-bg: #e3f2d9;
+      --danger: #c2410c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0e13;
+        --panel: #151517;
+        --stroke: #2c2c2e;
+        --ink: #f9fafb;
+        --body: #cfd3d6;
+        --muted: #8a9099;
+        --accent: #60a5fa;
+        --accent-fg: #0b0e13;
+        --accent-soft: #1b2a44;
+        --soft: #1c1e22;
+        --ok: #8bd450;
+        --ok-bg: #1c3324;
+        --danger: #fb7185;
+      }
+    }
+  </style>
+
+  <rect width="640" height="300" fill="var(--bg)"/>
+  <g font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <text x="32" y="46" font-size="22" font-weight="700" fill="var(--ink)">OpenCode Go 渠道</text>
+    <text x="32" y="68" font-size="11.5" fill="var(--muted)">一条渠道挂多把订阅 key；额度耗尽自动换；有其他侧栏入口时紧凑为进度环，独占时显示完整行。</text>
+
+    <!-- settings card -->
+    <rect x="32" y="92" width="286" height="176" rx="12" fill="var(--panel)" stroke="var(--stroke)"/>
+    <text x="48" y="116" font-size="12" font-weight="700" fill="var(--ink)">设置 → OpenCode Go 渠道</text>
+
+    <rect x="44" y="126" width="262" height="32" rx="8" fill="var(--accent-soft)"/>
+    <text x="56" y="146" font-size="11" font-weight="600" fill="var(--ink)">Key A</text>
+    <rect x="94" y="132" width="44" height="16" rx="8" fill="var(--accent)"/>
+    <text x="116" y="144" font-size="8.5" fill="var(--accent-fg)" text-anchor="middle">使用中</text>
+    <text x="294" y="146" font-size="10" fill="var(--danger)" text-anchor="end">月剩 3%</text>
+
+    <rect x="44" y="162" width="262" height="32" rx="8" fill="var(--soft)" stroke="var(--stroke)"/>
+    <text x="56" y="182" font-size="11" font-weight="600" fill="var(--ink)">Key B</text>
+    <rect x="94" y="168" width="34" height="16" rx="8" fill="var(--ok-bg)"/>
+    <text x="111" y="180" font-size="8.5" fill="var(--ok)" text-anchor="middle">备用</text>
+    <text x="294" y="182" font-size="10" fill="var(--ok)" text-anchor="end">周剩 68%</text>
+
+    <rect x="44" y="198" width="262" height="32" rx="8" fill="none" stroke="var(--stroke)" stroke-dasharray="3 3"/>
+    <text x="56" y="218" font-size="11" fill="var(--muted)">Key C</text>
+    <text x="294" y="218" font-size="10" fill="var(--muted)" text-anchor="end">空槽位 · 添加 key</text>
+
+    <text x="48" y="254" font-size="9.5" fill="var(--muted)">切换只覆盖 OPENCODE_GO_API_KEY；槽位 key 保留</text>
+
+    <!-- sidebar mock -->
+    <rect x="338" y="92" width="270" height="176" rx="12" fill="#16181d" stroke="#262932"/>
+    <circle cx="354" cy="108" r="5" fill="#8bd450"/>
+    <text x="366" y="112" font-size="10" font-weight="700" fill="#eef1f6">DSH</text>
+    <path d="M352 122 H594" stroke="#262932"/>
+
+    <g fill="#2a2d34">
+      <circle cx="358" cy="140" r="3"/>
+      <rect x="370" y="136" width="116" height="8" rx="4"/>
+      <circle cx="358" cy="160" r="3"/>
+      <rect x="370" y="156" width="92" height="8" rx="4"/>
+      <circle cx="358" cy="180" r="3"/>
+      <rect x="370" y="176" width="104" height="8" rx="4"/>
+    </g>
+
+    <!-- quota popover -->
+    <rect x="380" y="128" width="212" height="100" rx="10" fill="#1f2127" stroke="#3a3d45"/>
+    <text x="394" y="148" font-size="10" font-weight="700" fill="#eef1f6">OpenCode Go 额度</text>
+    <text x="394" y="164" font-size="8.5" fill="#c3c9d2">Key A · 使用中 · 剩 3%</text>
+
+    <text x="394" y="184" font-size="8.5" fill="#8b93a1">5h</text>
+    <rect x="420" y="176" width="150" height="6" rx="3" fill="#2f333d"/>
+    <rect x="420" y="176" width="145" height="6" rx="3" fill="#4ade80"/>
+    <text x="582" y="184" font-size="8" fill="#8b93a1" text-anchor="end">97%</text>
+
+    <text x="394" y="200" font-size="8.5" fill="#8b93a1">周</text>
+    <rect x="420" y="192" width="150" height="6" rx="3" fill="#2f333d"/>
+    <rect x="420" y="192" width="96" height="6" rx="3" fill="#fbbf24"/>
+    <text x="582" y="200" font-size="8" fill="#8b93a1" text-anchor="end">64%</text>
+
+    <text x="394" y="216" font-size="8.5" fill="#8b93a1">月</text>
+    <rect x="420" y="208" width="150" height="6" rx="3" fill="#2f333d"/>
+    <rect x="420" y="208" width="5" height="6" rx="3" fill="#fb7185"/>
+    <text x="582" y="216" font-size="8" fill="#8b93a1" text-anchor="end">3%</text>
+
+    <!-- sidebar footer: quota ring + a generic neighboring footer entry -->
+    <circle cx="358" cy="248" r="8" fill="none" stroke="#343844" stroke-width="3"/>
+    <circle cx="358" cy="248" r="8" fill="none" stroke="#fb7185" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 46" transform="rotate(-90 358 248)"/>
+
+    <rect x="384" y="240" width="98" height="20" rx="7" fill="#22252b" stroke="#3a3d45"/>
+    <circle cx="398" cy="250" r="2.5" fill="#8b93a1"/>
+    <text x="442" y="253" font-size="8" fill="#8b93a1" text-anchor="middle">其他侧栏入口</text>
+  </g>
+</svg>

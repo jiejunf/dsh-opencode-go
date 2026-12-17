@@ -13,17 +13,18 @@
  * No Harness Client package is imported; React comes from the browser module table.
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-opencode-go',
+  id: 'dsh-opencode-go',
   factory(require) {
     const React = require('react')
     const h = React.createElement
 
-    const NS = 'opencode-go'
-    const ENTRY = 'opencode-go'
-    const SECTION_ID = 'opencode-go'
+    const NS = 'opencode-go-keys'
+    const ENTRY = 'opencode-go-keys'
+    const SECTION_ID = 'opencode-go-keys'
     const SNAPSHOT = '/api/opencode-go/snapshot'
     const FOOTER_ID = 'opencode-quota'
     const OVERLAY_ID = 'opencode-quota.details'
+    const FOOTER_MODE_KEY = 'dsh-opencode-go.footer-mode'
 
     const MUTED = 'var(--dsw-alias-text-secondary, var(--dsw-alias-label-secondary, #8a8a8a))'
     const LABEL = 'var(--dsw-alias-label-primary, var(--dsw-alias-text-primary, inherit))'
@@ -62,6 +63,10 @@ window.__ModuleLoader__.load({
         lastRotation: 'Last automatic switch',
         addSlot: '＋ Add slot',
         autoRotateOff: 'Automatic quota failover is off; switch slots by hand.',
+        footerMode: 'Sidebar quota display',
+        footerModeAuto: 'Auto',
+        footerModeCompact: 'Compact',
+        footerModeFull: 'Full',
         unavailable: 'Settings unavailable',
         saveFailed: 'Save failed: the Host rejected this change',
         bumpFailed: 'Switched, but re-applying was rejected; click once more',
@@ -113,6 +118,10 @@ window.__ModuleLoader__.load({
         lastRotation: '上次自动切换',
         addSlot: '＋ 添加槽位',
         autoRotateOff: '自动轮换已关闭，只能手动切换。',
+        footerMode: '侧栏额度显示',
+        footerModeAuto: '自动',
+        footerModeCompact: '紧凑',
+        footerModeFull: '完整',
         unavailable: '设置不可用',
         saveFailed: '保存失败：Host 拒绝了这次修改',
         bumpFailed: '已切换，但重新应用的请求被拒绝；再点一次即可',
@@ -298,6 +307,10 @@ window.__ModuleLoader__.load({
       const t = props.t
       const remote = props.remote
       const snapshot = useForm(scope)
+      const footerState = useStore(props.footerMode)
+      const footerMode = footerState?.mode === 'compact' || footerState?.mode === 'full'
+        ? footerState.mode
+        : 'auto'
       const [pending, setPending] = React.useState(null)
       const [error, setError] = React.useState(null)
       const [infos, setInfos] = React.useState({})
@@ -495,6 +508,26 @@ window.__ModuleLoader__.load({
           h('span', null, tr(t, 'channel'), '：', h('code', null, targetRef), ' → ', current),
           h('span', null, tr(t, 'hint')),
           h('span', null, value.autoRotate === false ? tr(t, 'autoRotateOff') : tr(t, 'autoRotateOn')),
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } },
+            h('span', null, tr(t, 'footerMode')),
+            ...['auto', 'compact', 'full'].map((mode) => h('button', {
+              key: mode,
+              type: 'button',
+              'aria-pressed': footerMode === mode,
+              disabled: pending !== null,
+              onClick: () => props.setFooterMode(mode),
+              style: {
+                padding: '2px 8px',
+                borderRadius: 6,
+                border: `1px solid ${footerMode === mode ? BRAND : BORDER}`,
+                background: footerMode === mode ? ACTIVE_BG : 'transparent',
+                color: LABEL,
+                font: 'inherit',
+                fontSize: 11,
+                cursor: pending !== null ? 'progress' : 'pointer',
+              },
+            }, tr(t, `footerMode${mode[0].toUpperCase()}${mode.slice(1)}`))),
+          ),
           typeof value.lastRotation === 'string' && value.lastRotation.length > 0
             ? h('span', null, `${tr(t, 'lastRotation')}：${value.lastRotation}`)
             : null,
@@ -677,7 +710,15 @@ window.__ModuleLoader__.load({
     /** The sidebar-foot seat. */
     function QuotaFooter(props) {
       const state = useStore(props.store)
+      const layout = useStore(props.layout)
+      const footerState = useStore(props.footerMode)
+      const footerMode = footerState?.mode === 'compact' || footerState?.mode === 'full'
+        ? footerState.mode
+        : 'auto'
       const wide = props.wide === true
+      const compact = wide === false
+        || footerMode === 'compact'
+        || (footerMode !== 'full' && layout?.other === true)
       const t = props.t
       const [hover, setHover] = React.useState(false)
       const data = state.data
@@ -692,7 +733,6 @@ window.__ModuleLoader__.load({
       const shortLabel = typeof focused?.label === 'string'
         ? focused.label.replace(/^Key\s+/i, '')
         : (focused === null ? null : String(focused.label))
-
       const headline = remaining === null
         ? (waiting ? '…' : '—')
         : `${shortName(t, window.id)} ${tr(t, 'qRemaining', { value: remaining })}`
@@ -710,6 +750,93 @@ window.__ModuleLoader__.load({
       if (entries.length === 0 && state.error !== null) lines.push(tr(t, 'qLoadFailed', { value: state.error }))
       const tip = lines.join('\n')
 
+      const ring = h(Ring, { size: compact ? 18 : 14, remaining, color })
+      const content = compact
+        ? ring
+        : [
+            ring,
+            h('span', {
+              style: {
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                minWidth: 0,
+                color: state.error !== null && data === null ? MUTED : LABEL,
+              },
+            }, tr(t, 'qFooterLabel')),
+            h('span', { style: { flex: 1 } }),
+            entries.length > 1
+              ? h('span', { style: { display: 'flex', alignItems: 'center', gap: 3 } },
+                  ...entries.map((entry) => {
+                    const worst = tightest(entry)
+                    return h(StatusDot, {
+                      key: entry.ref,
+                      color: entry.configured === false ? IDLE : toneOf(worst?.remainingPercent),
+                      active: entry.active === true,
+                      dim: entry.active !== true,
+                      title: entry.label,
+                    })
+                  }),
+                )
+              : null,
+            shortLabel !== null && remaining !== null
+              ? h('span', {
+                  style: {
+                    color: MUTED,
+                    fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap',
+                    flex: 'none',
+                  },
+                }, shortLabel)
+              : null,
+            h('span', {
+              style: {
+                fontVariantNumeric: 'tabular-nums',
+                color: remaining === null ? MUTED : color,
+                whiteSpace: 'nowrap',
+                flex: 'none',
+              },
+            }, headline),
+          ]
+
+      const compactStyle = {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flex: '0 0 auto',
+        alignSelf: 'center',
+        width: 32,
+        height: 32,
+        boxSizing: 'border-box',
+        padding: 0,
+        margin: '0 2px 0 4px',
+        borderRadius: 8,
+        border: `1px solid ${hover || state.open === true ? BORDER_STRONG : 'transparent'}`,
+        background: hover || state.open === true ? HOVER : 'transparent',
+        cursor: 'pointer',
+        transition: 'background 120ms ease, border-color 120ms ease',
+      }
+      const fullStyle = {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        gap: 6,
+        flex: '1 1 auto',
+        width: 'auto',
+        minWidth: 0,
+        height: 30,
+        padding: '0 8px',
+        borderRadius: 8,
+        border: `1px solid ${hover || state.open === true ? BORDER_STRONG : 'transparent'}`,
+        background: hover || state.open === true ? HOVER : 'transparent',
+        color: LABEL,
+        font: 'inherit',
+        fontSize: 12,
+        cursor: 'pointer',
+        textAlign: 'left',
+        transition: 'background 120ms ease, border-color 120ms ease',
+      }
+
       return h('button', {
         type: 'button',
         title: tip,
@@ -719,74 +846,9 @@ window.__ModuleLoader__.load({
         onClick: () => props.actions.toggle(),
         onMouseEnter: () => setHover(true),
         onMouseLeave: () => setHover(false),
-        style: {
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: wide ? 'flex-start' : 'center',
-          gap: 6,
-          flex: wide ? '1 1 auto' : 'none',
-          width: wide ? 'auto' : 28,
-          minWidth: 0,
-          height: 30,
-          padding: wide ? '0 8px' : 0,
-          borderRadius: 8,
-          border: `1px solid ${hover || state.open === true ? BORDER_STRONG : 'transparent'}`,
-          background: hover || state.open === true ? HOVER : 'transparent',
-          color: LABEL,
-          font: 'inherit',
-          fontSize: 12,
-          cursor: 'pointer',
-          textAlign: 'left',
-          transition: 'background 120ms ease, border-color 120ms ease',
-        },
+        style: compact ? compactStyle : fullStyle,
       },
-        h(Ring, { size: wide ? 14 : 16, remaining, color }),
-        wide
-          ? h('span', {
-              style: {
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                minWidth: 0,
-                color: state.error !== null && data === null ? MUTED : LABEL,
-              },
-            }, tr(t, 'qFooterLabel'))
-          : null,
-        wide ? h('span', { style: { flex: 1 } }) : null,
-        wide && entries.length > 1
-          ? h('span', { style: { display: 'flex', alignItems: 'center', gap: 3 } },
-              ...entries.map((entry) => {
-                const worst = tightest(entry)
-                return h(StatusDot, {
-                  key: entry.ref,
-                  color: entry.configured === false ? IDLE : toneOf(worst?.remainingPercent),
-                  active: entry.active === true,
-                  dim: entry.active !== true,
-                  title: entry.label,
-                })
-              }),
-            )
-          : null,
-        wide && shortLabel !== null && remaining !== null
-          ? h('span', {
-              style: {
-                color: MUTED,
-                fontVariantNumeric: 'tabular-nums',
-                whiteSpace: 'nowrap',
-                flex: 'none',
-              },
-            }, shortLabel)
-          : null,
-        wide
-          ? h('span', {
-              style: {
-                fontVariantNumeric: 'tabular-nums',
-                color: remaining === null ? MUTED : color,
-                whiteSpace: 'nowrap',
-                flex: 'none',
-              },
-            }, headline)
-          : null,
+        content,
       )
     }
 
@@ -1056,10 +1118,39 @@ window.__ModuleLoader__.load({
           disposers.push(ctx.effect(() => ctx.locale.register(NS, STRINGS), 'opencode-go: dictionaries'))
         }
 
+        // The footer layout is a browser preference, not profile configuration.
+        // Keeping it in localStorage avoids a Host config write for a UI choice.
+        const readFooterMode = () => {
+          try {
+            const stored = window.localStorage?.getItem(FOOTER_MODE_KEY)
+            return stored === 'compact' || stored === 'full' ? stored : 'auto'
+          } catch {
+            return 'auto'
+          }
+        }
+        const footerMode = createStore({ mode: readFooterMode() })
+        const setFooterMode = (mode) => {
+          const next = mode === 'compact' || mode === 'full' ? mode : 'auto'
+          footerMode.set({ mode: next })
+          try {
+            window.localStorage?.setItem(FOOTER_MODE_KEY, next)
+          } catch {
+            /* private mode or storage quota: the in-memory choice still applies */
+          }
+        }
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+          const onStorage = (event) => {
+            if (event?.key !== FOOTER_MODE_KEY) return
+            footerMode.set({ mode: readFooterMode() })
+          }
+          window.addEventListener('storage', onStorage)
+          disposers.push(() => window.removeEventListener('storage', onStorage))
+        }
+
         // Settings section. Without a served config namespace the seat is skipped,
         // but the quota panel below still works.
+        let scope
         if (typeof ctx.configForms?.get === 'function') {
-          let scope
           try {
             scope = ctx.configForms.get(ENTRY)
           } catch (thrown) {
@@ -1074,7 +1165,7 @@ window.__ModuleLoader__.load({
               order: 57,
               label: () => tr(bound, 'title'),
               locale: NS,
-              inject: () => ({ scope, remote: ctx.remote }),
+              inject: () => ({ scope, remote: ctx.remote, footerMode, setFooterMode }),
             }, KeySection)), 'opencode-go: settings section'))
           }
         }
@@ -1116,6 +1207,23 @@ window.__ModuleLoader__.load({
           close: () => store.set({ ...store.get(), open: false }),
         }
 
+        const footerLayout = createStore({ other: false })
+        const syncFooterLayout = () => {
+          let entries = []
+          try {
+            if (typeof ctx.slots.entriesOfSlot === 'function') {
+              entries = ctx.slots.entriesOfSlot('sidebar.footer.action') ?? []
+            }
+          } catch {
+            /* best effort: fall back to the non-compact layout */
+          }
+          const other = entries.some((entry) => entry?.options?.id !== FOOTER_ID)
+          if (footerLayout.get().other !== other) footerLayout.set({ other })
+        }
+        if (typeof ctx.slots.subscribe === 'function') {
+          disposers.push(ctx.effect(() => ctx.slots.subscribe('sidebar.footer.action', syncFooterLayout), 'opencode-go: footer layout'))
+        }
+
         disposers.push(ctx.effect(() => {
           void load(false)
           const timer = setInterval(() => { void load(false) }, 60_000)
@@ -1128,13 +1236,14 @@ window.__ModuleLoader__.load({
         }, 'opencode-go: quota polling'))
 
         disposers.push(ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
-          name: 'sidebar.footer.action',
-          id: FOOTER_ID,
-          order: 10,
+        name: 'sidebar.footer.action',
+        id: FOOTER_ID,
+        order: 5,
           label: () => tr(bound, 'qFooterLabel'),
           locale: NS,
-          inject: () => ({ store, actions }),
+          inject: () => ({ store, actions, layout: footerLayout, footerMode }),
         }, QuotaFooter)), 'opencode-go: sidebar foot'))
+        syncFooterLayout()
 
         disposers.push(ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay',

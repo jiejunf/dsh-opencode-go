@@ -15,13 +15,13 @@
  * subscription usage (5-hour / weekly / monthly windows) and the result is served to
  * the browser over a same-origin route. The key never leaves the Host.
  *
- * @module @local/dsh-opencode-go
+ * @module dsh-opencode-go
  */
 import { createHash } from 'node:crypto'
 import z from '@deepseek-ai/schemastery'
 
 /** Cordis plugin name used by Loader diagnostics. */
-export const name = 'opencode-go'
+export const name = 'opencode-go-keys'
 
 /** The credential seam is the whole point; without it the plugin stays inactive. */
 export const inject = ['credentials']
@@ -371,7 +371,9 @@ export function apply(ctx, config) {
       try {
         const editor = ctx.get?.('configEditor')
         const entry = ctx.fiber?.entry
-          ?? (typeof editor?.entries === 'function' ? editor.entries().find((row) => row?.options?.id === 'opencode-go') : undefined)
+          ?? (typeof editor?.entries === 'function'
+            ? editor.entries().find((row) => row?.options?.id === 'opencode-go-keys' || row?.options?.id === 'opencode-go')
+            : undefined)
         if (editor === undefined || entry === undefined) {
           logger?.warn?.('opencode-go: migrated slot values but could not address the row to persist the new refs')
           return
