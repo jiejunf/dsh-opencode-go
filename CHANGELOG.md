@@ -2,6 +2,10 @@
 
 本仓库是 [ModerRAS/dsh-opencode-go](https://github.com/ModerRAS/dsh-opencode-go) 的 fork，基线为 `e7c0091`。许可证 GPL-3.0-only。
 
+## 1.2.1 — 2026-12-18
+
+- `@deepseek-ai/schemastery` 从 `dependencies` 移到 `peerDependencies`（`^3.18.5`），由 DSH 运行时提供；插件目录不再需要自己的 `node_modules`，实际使用 DSH 自带的 `schemastery` 3.20.0。
+
 ## 1.2.0 — 2026-12-18
 
 - 包名 `@local/dsh-opencode-go` → `dsh-opencode-go`；插件行 id `opencode-go` → `opencode-go-keys`（provider 路由仍为 `opencode-go`）。
