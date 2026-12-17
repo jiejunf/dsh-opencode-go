@@ -3,6 +3,7 @@
       name: '@local/dsh-opencode-go'
       config:
         targetRef: OPENCODE_GO_API_KEY
+        provider: opencode-go
         refs:
           - OPENCODE_GO_KEY_A
           - OPENCODE_GO_KEY_B

@@ -82,6 +82,11 @@ export const Config = z.object({
     .default('OPENCODE_GO_API_KEY')
     .description('Credential reference the channel profile resolves (its apiKeyEnv); every switch writes this one.')
     .volatile(),
+  provider: z
+    .string()
+    .default('opencode-go')
+    .description('Provider route whose quota failures may rotate the key; failures from other providers are left alone.')
+    .volatile(),
   refs: z
     .array(z.string())
     .default(['OPENCODE_GO_KEY_A', 'OPENCODE_GO_KEY_B', 'OPENCODE_GO_KEY_C'])
@@ -472,6 +477,9 @@ export function apply(ctx, config) {
 
   ctx.on('agent/request-error', async (payload, next) => {
     const downstream = await next()
+    if (String(payload?.provider ?? '') !== String(fieldValue(config, 'provider', 'opencode-go'))) {
+      return downstream
+    }
     if (downstream !== undefined && downstream.kind === 'retry') return downstream
     if (fieldValue(config, 'autoRotate', true) !== true) return downstream
 
@@ -771,19 +779,18 @@ export function apply(ctx, config) {
    */
   const sameOrigin = (req) => {
     try {
-      const host = String(req.headers?.host ?? '')
-      if (host.length === 0) return true
-      if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(host)) return false
+      const host = String(req.headers?.host ?? '').toLowerCase()
+      if (host.length === 0) return false
       const origin = String(req.headers?.origin ?? req.headers?.referer ?? '')
-      if (origin.length === 0) return true
-      try {
-        const url = new URL(origin)
-        const authority = String(url.host ?? '').toLowerCase()
-        if (authority.length > 0) return authority === host.toLowerCase()
-        return `${url.hostname}:${url.port || (url.protocol === 'https:' ? '443' : '80')}`.toLowerCase() === host.toLowerCase()
-      } catch {
-        return false
+      if (origin.length > 0) {
+        try {
+          return new URL(origin).host.toLowerCase() === host
+        } catch {
+          return false
+        }
       }
+      if (String(req.headers?.['sec-fetch-site'] ?? '').toLowerCase() === 'same-origin') return true
+      return /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(host)
     } catch {
       return false
     }

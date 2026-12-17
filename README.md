@@ -1,5 +1,25 @@
 # OpenCode Go 渠道（`@local/dsh-opencode-go`）
 
+> **本仓库是 `jiejunf/dsh-opencode-go` fork**。相对上游
+> `ModerRAS/dsh-opencode-go@e7c0091` 有两处改动：
+>
+> 1. **自动切换按 provider 过滤**：新增 `provider` 配置（默认 `opencode-go`），
+>    `agent/request-error` 只处理该 provider 的 quota 错误；其他 provider 报 quota
+>    不会误切 OpenCode Go 的 key。
+> 2. **远程域名额度面板**：`sameOrigin()` 改为接受 Origin/Referer 与 Host 同 authority
+>    的非回环请求（或 `Sec-Fetch-Site: same-origin`），使通过反向代理域名访问时
+>    `/api/opencode-go/snapshot` 可用；跨站请求仍拒绝，路由仍在 DSH 鉴权之后。
+>
+> 从本 fork 安装：
+>
+> ```bash
+> dsh plugin --profile <profile> add github:jiejunf/dsh-opencode-go
+> ```
+>
+> 与上游同步：`git remote add upstream https://github.com/ModerRAS/dsh-opencode-go.git`，
+> 然后 `git fetch upstream && git merge upstream/main`。许可证保持 GPL-3.0-only；
+> 修改说明也见提交记录。
+
 一条渠道（`opencode-go`）、一个模型、多把 key，一件装齐：
 
 - **设置 → OpenCode Go 渠道**：每个槽位存一把 key，点一下切换；额度耗尽还能自动换并重发。
@@ -16,12 +36,12 @@
 ## 安装
 
 ```bash
-dsh plugin --profile <profile> add github:ModerRAS/dsh-opencode-go
+dsh plugin --profile <profile> add github:jiejunf/dsh-opencode-go
 ```
 
 装好后打开 **设置 → OpenCode Go 渠道** 逐个槽位存 key；侧栏底部随即出现额度那一行。Host 半装完即时生效，Client 半（界面）刷新一次页面即可。
 
-要求：DeepSeek Harness 0.2.x（用到 `settings.section`、`sidebar.footer.action`、`shell.overlay` 三个座位，以及 `ctx.credentials` 与 `ctx.webServer`）。没有 HTTP 载体的 profile 仍能切 key，只是没有额度面板。
+要求：DeepSeek Harness 0.2.x 或 0.3.x（上游声明 0.2.x；本 fork 在 0.3.0-rc.1 上试用。用到 `settings.section`、`sidebar.footer.action`、`shell.overlay` 三个座位，以及 `ctx.credentials` 与 `ctx.webServer`）。没有 HTTP 载体的 profile 仍能切 key，只是没有额度面板。
 
 ## 三个座位
 
@@ -40,8 +60,9 @@ dsh plugin --profile <profile> add github:ModerRAS/dsh-opencode-go
 3. 点上面的槽位按钮切换；下一个模型请求生效。
 4. **槽位数量不限**：点槽位列表下方的 **＋ 添加槽位** 会追加一个新的凭证引用
    （`OPENCODE_GO_KEY_C`、`_D`…），存好 key 就能用；自动轮换按顺序遍历所有已配置槽位。
-5. **额度耗尽自动切换并重发**：provider 报 `QUOTA` / `ACCOUNT_QUOTA`（或错误文案里带 quota / balance /
-   额度 / 余额）时，插件在 `agent/request-error` 上拦下这次失败 → 把渠道引用切到下一个已配置槽位 →
+5. **额度耗尽自动切换并重发**：`provider` 配置的路由（默认 `opencode-go`）报 `QUOTA` / `ACCOUNT_QUOTA`
+   （或错误文案里带 quota / balance / 额度 / 余额）时，插件在 `agent/request-error` 上拦下这次失败 →
+   把渠道引用切到下一个已配置槽位 →
    返回 `{ kind: 'retry' }`，agent loop 用同一份请求（同模型、同历史）重新发一次。
    每个槽位每轮只试一次，全试过就停手，不会死循环；页面底部会显示「上次自动切换」的原因。
    想关掉设 `autoRotate: false`。
@@ -103,6 +124,7 @@ Authorization: Bearer <api-key>
 | 字段 | 默认 | 说明 |
 | --- | --- | --- |
 | `targetRef` | `OPENCODE_GO_API_KEY` | 渠道 profile 的 `apiKeyEnv`；切换写入这个引用 |
+| `provider` | `opencode-go` | 只处理该 provider 路由的 quota 错误；其他 provider 的失败不触发自动切换 |
 | `refs` | `OPENCODE_GO_KEY_A/B/C` | 每个槽位自己的凭证引用（不会被切换覆盖），额度面板读同一份 |
 | `labels` | `Key A/B/C` | 设置页与卡片显示的槽位名 |
 | `active` | `1` | 当前槽位（1 起） |
@@ -117,7 +139,7 @@ Authorization: Bearer <api-key>
 ## 隐私与边界
 
 - key 只在 **Host** 里被 `credentials.resolve` 读出来：切换要写渠道引用，额度查询要发一次 HTTPS 请求。**浏览器侧拿不到 key**，设置页只有掩码，额度路由返回体里只有标签、状态、百分比、重置时间。
-- 路由 `GET /api/opencode-go/snapshot` 只接受本机同源请求（回环 Host + Origin/Referer 同 authority），其余一律 403。
+- 路由 `GET /api/opencode-go/snapshot` 只接受同源请求（Origin/Referer 与 Host 同 authority，或 `Sec-Fetch-Site: same-origin`；没有同源证据时只接受回环 Host），其余一律 403。
 - 读失败不会把面板清空：保留上一次成功的数据并标 `stale`，失败按 15s 退避重试，成功数据 60s 内不重复查。槽位是并发查的，冷启动最坏等待等于一次超时。
 - 一个引用只存一把 key，切换是**全局**的：所有会话、subagent、标题生成一起换。
 - 选中槽位没配 key 时**不会清空**当前 key，只记一条 warn；页面上的 `○ 未配置` 就是提示。
